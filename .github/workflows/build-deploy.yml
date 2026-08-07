@@ -10,6 +10,10 @@ env:
   SONAR_HOST_URL: https://sonarcloud.io
   REGISTRY: ghcr.io
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,7 +58,7 @@ jobs:
 
       - name: Run Backend Unit Tests
         working-directory: ./demo
-        run: mvn test -B --fail-at-end
+        run: mvn verify -B --fail-at-end
         continue-on-error: true
 
       - name: Generate Test Report
@@ -75,6 +79,7 @@ jobs:
       # ============================================
 
       - name: SonarQube Backend Analysis
+        if: ${{ secrets.SONAR_TOKEN != '' }}
         working-directory: ./demo
         run: |
           mvn sonar:sonar \
@@ -84,14 +89,19 @@ jobs:
             -Dsonar.tests=src/test/java \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
             -Dsonar.host.url=${{ env.SONAR_HOST_URL }} \
-            -Dsonar.login=${{ secrets.SONAR_TOKEN }} \
+            -Dsonar.token=${{ secrets.SONAR_TOKEN }} \
             -Dsonar.qualitygate.wait=true \
             -B
         continue-on-error: false
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+      - name: SonarQube Skipped (missing token)
+        if: ${{ secrets.SONAR_TOKEN == '' }}
+        run: echo "⚠️ SONAR_TOKEN absent: analyse SonarQube ignorée pour ce run."
+
       - name: Check Quality Gate Status
+        if: ${{ secrets.SONAR_TOKEN != '' }}
         working-directory: ./demo
         run: |
           echo "✅ Backend Quality Gate Passed"
@@ -108,7 +118,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: './Front/package-lock.json'
 
@@ -143,6 +153,7 @@ jobs:
         with:
           name: frontend-coverage
           path: Front/coverage/
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Upload E2E Screenshots
@@ -172,7 +183,7 @@ jobs:
         continue-on-error: false
 
       - name: Docker Image Security Scan (Trivy)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: 'notes-backend:${{ github.sha }}'
           format: 'sarif'
@@ -180,11 +191,15 @@ jobs:
         continue-on-error: true
 
       - name: Upload Trivy Results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v2
-        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        if: ${{ always() && hashFiles('trivy-backend-results.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
         with:
           sarif_file: 'trivy-backend-results.sarif'
         continue-on-error: true
+
+      - name: Trivy SARIF Upload Skipped (no file or insufficient permissions)
+        if: ${{ always() && (hashFiles('trivy-backend-results.sarif') == '' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == true)) }}
+        run: echo "⚠️ Upload SARIF ignoré: fichier absent ou permissions Security Events non disponibles pour un fork PR."
 
       # ============================================
       # DEPLOYMENT (Optional - Main Branch Only)
