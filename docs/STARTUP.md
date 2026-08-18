@@ -73,7 +73,7 @@ sudo apt-get install postgresql postgresql-contrib
 sudo service postgresql start
 ```
 
-### 2️⃣ Créer la base de données
+###  Créer la base de données
 
 ```bash
 psql -U postgres
@@ -114,7 +114,7 @@ Attendez le message :
 Tomcat started on port(s): 8080 (http)
 ```
 
-### 5️ Démarrer le Frontend (Terminal 2)
+###  Démarrer le Frontend (Terminal 2)
 
 ```bash
 cd "C:\Users\PC\eclipse-workspace\demo\Notes\Front"
@@ -130,7 +130,7 @@ Local: http://localhost:4200
 
 ---
 
-## 🧪 Tester l'Application
+## Tester l'Application
 
 ### **1. Page d'Accueil**
 

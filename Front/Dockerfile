@@ -19,10 +19,10 @@ COPY --from=build /app/dist/notes/browser/ /usr/share/nginx/html/
 RUN if [ -f /usr/share/nginx/html/index.csr.html ]; then mv /usr/share/nginx/html/index.csr.html /usr/share/nginx/html/index.html; fi \
 	&& test -f /usr/share/nginx/html/index.html
 
-ENV PORT=10000
+ENV PORT=8080
 ENV BACKEND_URL=https://notes-backend-4duu.onrender.com
 ENV NGINX_ENVSUBST_FILTER="^(PORT|BACKEND_URL)$"
 
-EXPOSE 10000
+EXPOSE 4200
 
 CMD ["nginx", "-g", "daemon off;"]

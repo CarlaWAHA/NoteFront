@@ -57,6 +57,9 @@ services:
       - key: OTEL_EXPORTER_OTLP_ENDPOINT
         value: https://notes-jaeger.onrender.com/v1/traces
 
+      - key: OTEL_SERVICE_NAME
+        value: notes-backend
+
       - key: METRICS_APPLICATION_NAME
         value: notes-backend
 
